@@ -1,0 +1,23 @@
+# 盘历：一个服务，网站和定时任务在同一个进程里。
+# 用法：复制 .env.example 为 .env（可选），然后 docker compose up -d --build
+services:
+  panli:
+    build: .
+    image: panli:latest
+    container_name: panli
+    restart: unless-stopped
+    # 群晖上挂载进来的 data 目录属于 NAS 用户，镜像里默认的 node 用户（uid 1000）常常没有写权限，
+    # 所以这里用 root 运行，保证能写 SQLite。如果你的 data 目录权限已经调好，可以删掉这一行。
+    user: "0:0"
+    ports:
+      - "4317:4317"
+    environment:
+      TZ: Asia/Shanghai
+      HOSTNAME: 0.0.0.0
+      PORT: "4317"
+      DATA_DIR: /app/data
+      PANLI_SCHEDULER: "1"
+      # 可选：设置后，手动更新接口要带请求头 x-update-token。留空就不校验。
+      UPDATE_TOKEN: ${UPDATE_TOKEN:-}
+    volumes:
+      - ./data:/app/data
